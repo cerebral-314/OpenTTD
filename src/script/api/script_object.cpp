@@ -150,6 +150,30 @@ ScriptObject::DisableDoCommandScope::DisableDoCommandScope()
 	return GetStorage().costs.GetCost();
 }
 
+/* static */ bool ScriptObject::IsAIAssistant()
+{
+	return GetStorage().is_ai_assistant;
+}
+
+/* static */ void ScriptObject::SetIsAIAssistant()
+{
+	GetStorage().is_ai_assistant = true;
+}
+
+/* static */ bool ScriptObject::CheckAIAssistantCommandAllowed(Commands cmd)
+{
+	CommandType type = ::GetCommandType(cmd);
+	uint8_t type_idx = static_cast<uint8_t>(type);
+	if (type_idx <= 5) {
+		const Company *c = ::Company::GetIfValid(_current_company);
+		if (c != nullptr && (c->ai_assistant_allowed_categories & (1 << type_idx)) == 0) {
+			ScriptObject::SetLastError(ScriptError::ERR_PRECONDITION_FAILED);
+			return false;
+		}
+	}
+	return true;
+}
+
 /* static */ void ScriptObject::SetLastError(ScriptErrorType last_error)
 {
 	GetStorage().last_error = last_error;

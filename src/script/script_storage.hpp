@@ -42,6 +42,7 @@ typedef bool (ScriptAsyncModeProc)();
  */
 class ScriptStorage {
 friend class ScriptObject;
+friend class AIAssistantInstance;
 private:
 	ScriptModeProc *mode = nullptr; ///< The current build mode we are int.
 	class ScriptObject *mode_instance = nullptr; ///< The instance belonging to the current build mode.
@@ -52,6 +53,7 @@ private:
 
 	uint delay = 1; ///< The ticks of delay each DoCommand has.
 	bool allow_do_command = true; ///< Is the usage of DoCommands restricted?
+	bool is_ai_assistant = false; ///< Is this script instance an AI assistant on a human company?
 
 	CommandCost costs; ///< The costs the script is tracking.
 	Money last_cost = 0; ///< The last cost of the command.

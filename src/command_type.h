@@ -434,6 +434,17 @@ enum class CommandType : uint8_t {
 	End, ///< End marker.
 };
 
+/** Bitmask categories for AI Assistant command filtering. Maps 1:1 to CommandType values 0-5. */
+enum AIAssistantCategory : uint16_t {
+	AIAC_LANDSCAPE    = 1 << 0, ///< Maps to CommandType::LandscapeConstruction
+	AIAC_VEHICLE_BUY  = 1 << 1, ///< Maps to CommandType::VehicleConstruction
+	AIAC_MONEY        = 1 << 2, ///< Maps to CommandType::MoneyManagement
+	AIAC_VEHICLE_MGMT = 1 << 3, ///< Maps to CommandType::VehicleManagement
+	AIAC_ROUTES       = 1 << 4, ///< Maps to CommandType::RouteManagement
+	AIAC_OTHER        = 1 << 5, ///< Maps to CommandType::OtherManagement
+	AIAC_ALL          = 0x3F,   ///< All categories enabled
+};
+
 /** Different command pause levels. */
 
 enum class CommandPauseLevel : uint8_t {

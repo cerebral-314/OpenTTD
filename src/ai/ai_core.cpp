@@ -20,6 +20,7 @@
 #include "ai_config.hpp"
 #include "ai_info.hpp"
 #include "ai.hpp"
+#include "ai_assistant.hpp"
 
 #include "../safeguards.h"
 
@@ -160,6 +161,9 @@
 	for (const Company *c : Company::Iterate()) {
 		if (c->is_ai) AI::Stop(c->index);
 	}
+
+	/* Also stop all AI assistants on human companies. */
+	AIAssistant::StopAll();
 }
 
 /* static */ void AI::Initialize()
@@ -261,9 +265,12 @@
 		return;
 	}
 
-	/* Try to send the event to all AIs */
+	/* Try to send the event to all AIs and AI assistants */
 	for (CompanyID c = CompanyID::Begin(); c < MAX_COMPANIES; ++c) {
-		if (c != skip_company) AI::NewEvent(c, event);
+		if (c != skip_company) {
+			AI::NewEvent(c, event);
+			AIAssistant::NewEvent(c, event);
+		}
 	}
 }
 

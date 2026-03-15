@@ -685,6 +685,12 @@ enum WindowClass : uint16_t {
 	WC_SCRIPT_DEBUG,
 
 	/**
+	 * AI Assistant control window; %Window numbers:
+	 *   - 0 = #AIAssistantWidgets
+	 */
+	WC_AI_ASSISTANT,
+
+	/**
 	 * NewGRF inspect (debug); %Window numbers:
 	 *   - Packed value = #NewGRFInspectWidgets
 	 */

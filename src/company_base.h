@@ -135,6 +135,12 @@ struct Company : CompanyProperties, CompanyPool::PoolItem<&_company_pool> {
 	class AIInfo *ai_info = nullptr;
 	std::unique_ptr<class AIConfig> ai_config{};
 
+	std::unique_ptr<class AIInstance> ai_assistant_instance{}; ///< Running AI assistant script instance.
+	class AIInfo *ai_assistant_info = nullptr; ///< Info of the AI assistant script.
+	std::unique_ptr<class AIConfig> ai_assistant_config{}; ///< Config of the AI assistant script.
+	bool ai_assistant_active = false; ///< Whether the AI assistant is currently active.
+	uint16_t ai_assistant_allowed_categories = 0x3F; ///< Bitmask of allowed command categories for the AI assistant (default: all enabled, see AIAssistantCategory).
+
 	std::array<GroupStatistics, VEH_COMPANY_END> group_all{}; ///< NOSAVE: Statistics for the ALL_GROUP group.
 	std::array<GroupStatistics, VEH_COMPANY_END> group_default{};  ///< NOSAVE: Statistics for the DEFAULT_GROUP group.
 

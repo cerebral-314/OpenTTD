@@ -3,6 +3,7 @@ add_subdirectory(compat)
 add_files(
     afterload.cpp
     ai_sl.cpp
+    ai_assistant_sl.cpp
     airport_sl.cpp
     animated_tile_sl.cpp
     autoreplace_sl.cpp

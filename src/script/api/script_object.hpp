@@ -152,6 +152,11 @@ public:
 	 */
 	static SQInteger _cloned(HSQUIRRELVM);
 
+	/**
+	 * Mark the current script instance as an AI assistant.
+	 */
+	static void SetIsAIAssistant();
+
 protected:
 	template <Commands TCmd, typename T> struct ScriptDoCommandHelper;
 
@@ -205,6 +210,19 @@ protected:
 	 * Get the current DoCommand costs counter.
 	 */
 	static Money GetDoCommandCosts();
+
+	/**
+	 * Check if the current script instance is an AI assistant.
+	 */
+	static bool IsAIAssistant();
+
+	/**
+	 * Check if a command is allowed by the AI assistant's category filter.
+	 * Sets last error and returns false if not allowed.
+	 * @param cmd The command to check.
+	 * @return true if the command is allowed, false otherwise.
+	 */
+	static bool CheckAIAssistantCommandAllowed(Commands cmd);
 
 	/**
 	 * Set the DoCommand last error.
@@ -399,6 +417,11 @@ bool ScriptObject::ScriptDoCommandHelper<Tcmd, Tret(*)(DoCommandFlags, Targs...)
 {
 	auto [err, estimate_only, asynchronous, networking] = ScriptObject::DoCommandPrep();
 	if (err) return false;
+
+	/* AI Assistant command category filtering. */
+	if (ScriptObject::IsAIAssistant() && !ScriptObject::CheckAIAssistantCommandAllowed(Tcmd)) {
+		return false;
+	}
 
 	if (!::GetCommandFlags<Tcmd>().Test(CommandFlag::StrCtrl)) {
 		ScriptObjectInternal::SanitizeStringsHelper(args, std::index_sequence_for<Targs...>{});

@@ -40,6 +40,7 @@
 #include "network/network.h"
 #include "network/network_func.h"
 #include "ai/ai.hpp"
+#include "ai/ai_assistant.hpp"
 #include "ai/ai_config.hpp"
 #include "settings_func.h"
 #include "genworld.h"
@@ -1272,6 +1273,7 @@ void StateGameLoop()
 		{
 			PerformanceMeasurer script_framerate(PFE_ALLSCRIPTS);
 			AI::GameLoop();
+			AIAssistant::GameLoop();
 			Game::GameLoop();
 		}
 #endif

@@ -539,6 +539,7 @@ STR_ABOUT_MENU_LAND_BLOCK_INFO                                  :Land area infor
 STR_ABOUT_MENU_HELP                                             :Help & manuals
 STR_ABOUT_MENU_TOGGLE_CONSOLE                                   :Toggle console
 STR_ABOUT_MENU_AI_DEBUG                                         :AI/Game script debug
+STR_ABOUT_MENU_AI_ASSISTANT                                     :AI Assistant
 STR_ABOUT_MENU_SCREENSHOT                                       :Screenshot
 STR_ABOUT_MENU_SHOW_FRAMERATE                                   :Show frame rate
 STR_ABOUT_MENU_ABOUT_OPENTTD                                    :About 'OpenTTD'
@@ -4941,6 +4942,37 @@ STR_AI_SETTINGS_CAPTION_AI                                      :{WHITE}AI Param
 STR_AI_SETTINGS_CAPTION_GAMESCRIPT                              :{WHITE}Game Script Parameters
 STR_AI_SETTINGS_RESET                                           :{BLACK}Reset
 STR_AI_SETTINGS_SETTING                                         :{RAW_STRING}: {ORANGE}{STRING1}
+
+# AI Assistant window
+STR_AI_ASSISTANT_CAPTION                                        :{WHITE}AI Assistant
+STR_AI_ASSISTANT_SELECT_AI                                      :{BLACK}Select AI: {ORANGE}{RAW_STRING}
+STR_AI_ASSISTANT_SELECT_AI_TOOLTIP                              :{BLACK}Select which AI script to use as your assistant
+STR_AI_ASSISTANT_NO_AI                                          :(none selected)
+STR_AI_ASSISTANT_START                                          :{BLACK}Start
+STR_AI_ASSISTANT_START_TOOLTIP                                  :{BLACK}Start the AI assistant on your company
+STR_AI_ASSISTANT_STOP                                           :{BLACK}Stop
+STR_AI_ASSISTANT_STOP_TOOLTIP                                   :{BLACK}Stop and remove the AI assistant from your company
+STR_AI_ASSISTANT_PAUSE                                          :{BLACK}Pause
+STR_AI_ASSISTANT_PAUSE_TOOLTIP                                  :{BLACK}Temporarily pause the AI assistant
+STR_AI_ASSISTANT_RESUME                                         :{BLACK}Resume
+STR_AI_ASSISTANT_RESUME_TOOLTIP                                 :{BLACK}Resume the AI assistant
+STR_AI_ASSISTANT_CAT_LANDSCAPE                                  :{BLACK}Build Infrastructure
+STR_AI_ASSISTANT_CAT_LANDSCAPE_TOOLTIP                          :{BLACK}Allow the AI to build/remove rails, roads, stations, depots, and other infrastructure
+STR_AI_ASSISTANT_CAT_VEHICLE_BUY                                :{BLACK}Buy/Sell Vehicles
+STR_AI_ASSISTANT_CAT_VEHICLE_BUY_TOOLTIP                        :{BLACK}Allow the AI to buy, sell, and refit vehicles
+STR_AI_ASSISTANT_CAT_MONEY                                      :{BLACK}Manage Finances
+STR_AI_ASSISTANT_CAT_MONEY_TOOLTIP                              :{BLACK}Allow the AI to take and repay loans
+STR_AI_ASSISTANT_CAT_VEHICLE_MGMT                               :{BLACK}Manage Vehicles
+STR_AI_ASSISTANT_CAT_VEHICLE_MGMT_TOOLTIP                       :{BLACK}Allow the AI to start, stop, and send vehicles to depots
+STR_AI_ASSISTANT_CAT_ROUTES                                     :{BLACK}Manage Routes
+STR_AI_ASSISTANT_CAT_ROUTES_TOOLTIP                             :{BLACK}Allow the AI to create and modify orders, groups, and timetables
+STR_AI_ASSISTANT_CAT_OTHER                                      :{BLACK}Other
+STR_AI_ASSISTANT_CAT_OTHER_TOOLTIP                              :{BLACK}Allow the AI to rename things, place signs, and other miscellaneous actions
+STR_AI_ASSISTANT_STATUS_STOPPED                                 :{LTBLUE}Status: {RED}Stopped
+STR_AI_ASSISTANT_STATUS_RUNNING                                 :{LTBLUE}Status: {GREEN}Running {ORANGE}{RAW_STRING} v{NUM}
+STR_AI_ASSISTANT_STATUS_PAUSED                                  :{LTBLUE}Status: {YELLOW}Paused {ORANGE}{RAW_STRING} v{NUM}
+STR_AI_ASSISTANT_TOOLBAR                                        :{BLACK}AI Assistant
+STR_AI_ASSISTANT_TOOLBAR_TOOLTIP                                :{BLACK}Open the AI Assistant window to attach an AI to your company
 
 
 # Textfile window

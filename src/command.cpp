@@ -137,6 +137,18 @@ std::string_view GetCommandName(Commands cmd)
 }
 
 /**
+ * Get the command type associated with the given command.
+ * @param cmd The command.
+ * @return The command type for this command.
+ */
+CommandType GetCommandType(Commands cmd)
+{
+	assert(IsValidCommand(cmd));
+
+	return _command_proc_table[cmd].type;
+}
+
+/**
  * Returns whether the command is allowed while the game is paused.
  * @param cmd The command to check.
  * @return True if the command is allowed while paused, false otherwise.

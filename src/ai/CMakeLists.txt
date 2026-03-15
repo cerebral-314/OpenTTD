@@ -1,5 +1,10 @@
 add_files(
     ai.hpp
+    ai_assistant.hpp
+    ai_assistant.cpp
+    ai_assistant_gui.cpp
+    ai_assistant_instance.hpp
+    ai_assistant_instance.cpp
     ai_config.cpp
     ai_config.hpp
     ai_core.cpp

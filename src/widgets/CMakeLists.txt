@@ -1,5 +1,6 @@
 add_files(
     ai_widget.h
+    ai_assistant_widget.h
     airport_widget.h
     autoreplace_widget.h
     bootstrap_widget.h

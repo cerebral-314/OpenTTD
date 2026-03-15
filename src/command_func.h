@@ -34,6 +34,7 @@ bool IsValidCommand(Commands cmd);
 CommandFlags GetCommandFlags(Commands cmd);
 std::string_view GetCommandName(Commands cmd);
 bool IsCommandAllowedWhilePaused(Commands cmd);
+CommandType GetCommandType(Commands cmd);
 
 template <Commands Tcmd>
 constexpr CommandFlags GetCommandFlags()
