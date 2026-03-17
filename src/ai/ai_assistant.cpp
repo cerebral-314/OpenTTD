@@ -28,14 +28,10 @@
 
 /* static */ void AIAssistant::Start(CompanyID company, const std::string &name, int version)
 {
-	assert(Company::IsValidID(company));
-
-	/* Only start on human companies. */
-	Company *c = Company::Get(company);
+	/* Only start on valid human companies. */
+	Company *c = Company::GetIfValid(company);
+	if (c == nullptr) return;
 	if (c->is_ai) return;
-
-	/* Clients shouldn't start AI assistants. */
-	if (_networking && !_network_server) return;
 
 	/* Stop any existing assistant first. */
 	if (c->ai_assistant_instance != nullptr) {
@@ -69,8 +65,6 @@
 
 /* static */ void AIAssistant::Stop(CompanyID company)
 {
-	if (_networking && !_network_server) return;
-
 	Company *c = Company::GetIfValid(company);
 	if (c == nullptr) return;
 
@@ -128,19 +122,22 @@
 
 /* static */ void AIAssistant::GameLoop()
 {
-	/* If we are in networking, only servers run this function. */
-	if (_networking && !_network_server) return;
-
-	/* Use the same speed limiting as regular AIs. */
+	/* AI assistant runs client-side so each player's computer handles their own assistant. */
 	AIAssistant::frame_counter++;
-	assert(_settings_game.difficulty.competitor_speed <= 4);
-	if ((AIAssistant::frame_counter & ((1 << (4 - _settings_game.difficulty.competitor_speed)) - 1)) != 0) return;
 
+	bool any_ran = false;
 	Backup<CompanyID> cur_company(_current_company);
 	for (const Company *c : Company::Iterate()) {
 		if (!c->is_ai && c->ai_assistant_active && c->ai_assistant_instance != nullptr) {
+			any_ran = true;
 			cur_company.Change(c->index);
 			c->ai_assistant_instance->GameLoop();
+			/* Fast-forward through ops-limit and Sleep suspends, but
+			 * NOT network waits — those must wait for the server. */
+			for (int i = 0; i < 100 && !c->ai_assistant_instance->IsDead(); i++) {
+				if (c->ai_assistant_instance->IsSuspendedForNetwork()) c->ai_assistant_instance->Continue();
+				c->ai_assistant_instance->GameLoop();
+			}
 			/* Occasionally collect garbage. */
 			if ((AIAssistant::frame_counter & 255) == 0 && (CompanyID)GB(AIAssistant::frame_counter, 8, 4) == c->index) {
 				c->ai_assistant_instance->CollectGarbage();
@@ -148,6 +145,9 @@
 		}
 	}
 	cur_company.Restore();
+
+	/* Refresh the AI assistant GUI so new log entries are visible. */
+	if (any_ran) SetWindowClassesDirty(WC_AI_ASSISTANT);
 }
 
 /* static */ bool AIAssistant::IsCommandAllowed(CompanyID company, Commands cmd)
@@ -191,16 +191,12 @@
 
 /* static */ void AIAssistant::Save(CompanyID company)
 {
-	if (!_networking || _network_server) {
-		Company *c = Company::GetIfValid(company);
-		if (c == nullptr) return;
-
-		if (c->ai_assistant_instance != nullptr) {
-			Backup<CompanyID> cur_company(_current_company, company);
-			c->ai_assistant_instance->Save();
-			cur_company.Restore();
-			return;
-		}
+	Company *c = Company::GetIfValid(company);
+	if (c != nullptr && c->ai_assistant_instance != nullptr) {
+		Backup<CompanyID> cur_company(_current_company, company);
+		c->ai_assistant_instance->Save();
+		cur_company.Restore();
+		return;
 	}
 
 	AIInstance::SaveEmpty();
@@ -209,8 +205,6 @@
 /* static */ void AIAssistant::NewEvent(CompanyID company, ScriptEvent *event)
 {
 	ScriptObjectRef counter(event);
-
-	if (_networking && !_network_server) return;
 
 	const Company *c = Company::GetIfValid(company);
 	if (c == nullptr || !c->ai_assistant_active || c->ai_assistant_instance == nullptr) return;

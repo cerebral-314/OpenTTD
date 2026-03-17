@@ -932,6 +932,18 @@ class CommonEstimator extends Estimator {
 				};
 				
 				estimation.Estimate();
+
+				// Feature 1+2: Production-driven ship selection
+				if(vehicleType == AIVehicle.VT_WATER && HogeAI.Get().ship_production_select == 1) {
+					local roundTripDays = max(1, days);
+					local shipsNeeded = max(1, ((production * roundTripDays + 30 * capacity - 1) / (30 * capacity)).tointeger());
+					local totalRunCost = shipsNeeded * runningCost;
+					estimation.shipsNeeded <- shipsNeeded;
+					estimation.totalRunningCost <- totalRunCost;
+					estimation.vehiclesPerRoute = shipsNeeded;
+					HgLog.Info("ShipSelect: "+AIEngine.GetName(e)+" cap:"+capacity+" ships:"+shipsNeeded+" totalRC:"+totalRunCost+" prod:"+production+" days:"+roundTripDays);
+				}
+
 				if(ignoreIncome || estimation.routeIncome >= 0) {
 					result.push(estimation);
 					//HgLog.Info("estimation:"+estimation+" "+self);
@@ -945,9 +957,19 @@ class CommonEstimator extends Estimator {
 				}*/
 			}
 		}
-		result.sort(function(a,b) {
-			return b.value - a.value;
-		});
+		if(vehicleType == AIVehicle.VT_WATER && HogeAI.Get().ship_production_select == 1) {
+			// Sort water vehicles by lowest total running cost to saturate production
+			result.sort(function(a,b) {
+				if(a.rawin("totalRunningCost") && b.rawin("totalRunningCost")) {
+					return a.totalRunningCost - b.totalRunningCost;
+				}
+				return b.value - a.value;
+			});
+		} else {
+			result.sort(function(a,b) {
+				return b.value - a.value;
+			});
+		}
 		return result;
 	}
 
@@ -1475,9 +1497,10 @@ class TrainEstimator extends Estimator {
 					local money = HogeAI.Get().GetUsableMoney(); //max(200000,AICompany.GetBankBalance(AICompany.COMPANY_SELF));
 					trainEngines.Valuate(function(e):(wagonSpeed, money, cargo, useReliability, breakdownDifficulty) {
 						local reliability = useReliability ? AIEngine.GetReliability(e) / breakdownDifficulty : 100;
-						return (min(AIEngine.GetMaxSpeed(e) ,wagonSpeed) * (100+reliability)/200
+						local score = (min(AIEngine.GetMaxSpeed(e) ,wagonSpeed) * (100+reliability)/200
 							* min(min(5000, AIEngine.GetMaxTractiveEffort(e)*10),AIEngine.GetPower(e)) //min(TrainPlanner.GetCargoWeight(cargo,300),AIEngine.GetMaxTractiveEffort(e))
 							* ((money - (AIEngine.GetPrice(e)+AIEngine.GetRunningCost(e)*5)).tofloat() / money)).tointeger();
+						return score;
 					});
 				} else {
 					trainEngines.Valuate(AIBase.RandItem);
@@ -1656,27 +1679,51 @@ class TrainEstimator extends Estimator {
 				};
 
 				
+				// Feature 5: Physics-based max wagon count
+				local formulaMaxWagons = null;
+				if(HogeAI.Get().train_physics_formula == 1) {
+					// Formula: max_cars = ((((h / 1.3) / (0.27778 * s)) / 0.335) - e) / i
+					local locoHP = trainEngineInfo.power.tofloat();
+					local desiredSpeed = maxSpeed.tofloat();
+					local locoWeight = AIEngine.GetWeight(trainEngine).tofloat();
+					local wagonWeight = wagonEngineInfo.lengthWeight[1].tofloat();
+					if(wagonWeight > 0 && desiredSpeed > 0) {
+						formulaMaxWagons = ((((locoHP / 1.3) / (0.27778 * desiredSpeed)) / 0.335) - locoWeight) / wagonWeight;
+						formulaMaxWagons = max(1, formulaMaxWagons.tointeger());
+					}
+				}
+
 				local minNumLoco = 1;
 				local increaseLoco = true;
 				for( ;;) {
-					
+
 					if(increaseLoco) {
 						trainPlan.IncreaseNumLoco();
 					} else {
 						trainPlan.SetNumLoco(minNumLoco);
 						trainPlan.IncreaseNumWagon();
 					}
+
+					// Feature 5: Physics formula cap - need more locos to pull more wagons
+					if(!increaseLoco && formulaMaxWagons != null && trainPlan.numWagon > formulaMaxWagons * trainPlan.locoInfo.numLoco) {
+						minNumLoco = trainPlan.locoInfo.numLoco + 1;
+						increaseLoco = true;
+						continue;
+					}
+
 					// HgLog.Info("numLoco:"+trainPlan.locoInfo.numLoco+" numWagon:"+trainPlan.numWagon+" length:"+trainPlan.GetLength());
-					local usedPlatformLength = platformLength == null ? (trainPlan.GetLength()+15)/16 : platformLength;
+					local usedPlatformLength = platformLength == null
+						? (HogeAI.Get().infra_max_train_length == 1 ? AIGameSettings.GetValue("vehicle.max_train_length") : (trainPlan.GetLength()+15)/16)
+						: platformLength;
 					usedPlatformLength = min(HogeAI.Get().maxStationSpread, usedPlatformLength);
 					if(trainPlan.GetLength() > usedPlatformLength * 16) {
 						break;
 					}
-					
+
 					increaseLoco = false;
-					
+
 					local price = trainPlan.GetPrice();
-					
+
 					if(firstRoute && price * 3 / 2 > usableMoney) {
 						//HgLog.Warning("firstRoute && price * 3 / 2 > HogeAI.GetUsableMoney()");
 						if(tooShortMoney == null) {
@@ -1690,14 +1737,14 @@ class TrainEstimator extends Estimator {
 						}
 						continue; //　買えない
 					}
-					
+
 					local slopedSpeed = trainPlan.GetCruiseSpeed(1);
 					slopedSpeed = min(maxSpeed,slopedSpeed);
 					if(slopedSpeed == 0) {
 						//HgLog.Warning("slopedSpeed == 0");
 						continue;
 					}
-					
+
 					local requestSpeed = HogeAI.Get().roiBase ? 10 : max(10, min(40, maxSpeed / 3));  // min(40, max(10, maxSpeed / 10));
 					local slopes = GetSlopes(trainPlan.GetLength());
 					local acceleration = trainPlan.GetAcceleration(requestSpeed, slopes);
@@ -1707,6 +1754,7 @@ class TrainEstimator extends Estimator {
 						increaseLoco = true;
 						continue;
 					}
+
 					local cruiseSpeed = (min(111,slopedSpeed) + slopedSpeed * 2) / 3;
 					if(useReliability) {
 						cruiseSpeed = (60 + cruiseSpeed * 3) / 4;

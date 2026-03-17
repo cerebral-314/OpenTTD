@@ -12,6 +12,7 @@ require("railbuilder.nut");
 require("road.nut");
 require("water.nut");
 require("air.nut");
+require("strategy.nut");
 
 
 class HogeAI extends AIController {
@@ -36,6 +37,38 @@ class HogeAI extends AIController {
 	maxRoadVehicle = null;
 	maxShips = null;
 	maxAircraft = null;
+
+	// Settings: Infrastructure
+	infra_min_platform_length = 4;
+	infra_max_platform_num = 3;
+	infra_station_upgrade = 1;
+	// Settings: Vehicle priorities and capacities
+	train_route_priority = 3;
+	train_vehicles_per_route = 10;
+	ship_route_priority = 5;
+	ship_vehicles_per_route = 20;
+	ship_aggressiveness = 3;
+	road_route_priority = 1;
+	road_vehicles_per_route = 1;
+	air_route_priority = 2;
+	air_vehicles_per_route = 1;
+	// Settings: Routing costs
+	routing_cardinal_cost = 150;
+	routing_diagonal_cost = 40;
+	routing_turn_cost = 300;
+	routing_slope_cost = 100;
+	// Settings: Advanced train
+	infra_max_train_length = 1;
+	train_physics_formula = 1;
+	train_min_hp_per_ton = 3;
+	train_max_route_distance = 0;
+	// Settings: Advanced ship/water
+	ship_production_select = 1;
+	infra_water_dig_limit = 100;
+	infra_water_dig_height = 2;
+	// Settings: Behavior
+	IsPreferIronWorks = 1;
+	isAutoPhaseStrategy = 1;
 	isUseAirportNoise = null;
 	isDistantJoinStations = null;
 	isInfrastructureMaintenance = null;
@@ -743,9 +776,10 @@ class HogeAI extends AIController {
 
 		local currentLoanAmount = AICompany.GetLoanAmount();
 		indexPointer = 3; // ++
+		local isAssist = GetSetting("assist_mode") == 1;
 		while (true) {
 			CalculateProfitModel();
-			HgLog.Info("######## turn:"+turn+ " "+ GetProfitModelName() + " ######## { ");
+			if (!isAssist) HgLog.Info("######## turn:"+turn+ " "+ GetProfitModelName() + " ######## { ");
 			prevLoadAmount = currentLoanAmount;
 			currentLoanAmount = AICompany.GetLoanAmount();
 			ResetEstimateTable();
@@ -753,15 +787,19 @@ class HogeAI extends AIController {
 				UpdateSettings();
 				limitDate = AIDate.GetCurrentDate() + 600;
 				Place.canBuildAirportCache.clear();
-				
+
 				DoInterval();
+				CheckAssistRequest();
 				DoStep();
 				indexPointer ++;
 			}
 			indexPointer = 0;
+			DumpRouteInfo();
+			UpdateAssistEstimate();
 			turn ++;
+			isAssist = GetSetting("assist_mode") == 1;
 			WaitDays(1);
-			HgLog.Info("}");
+			if (!isAssist) HgLog.Info("}");
 		}
 	}
 	
@@ -783,6 +821,7 @@ class HogeAI extends AIController {
 			roiBase = true;
 			buildingTimeBase = false;
 			vehicleProfibitBase = false;
+			if(isAutoPhaseStrategy == 1) PhaseStrategy.Get().UpdatePhase();
 			return;
 		}
 		roiBase = false;
@@ -803,7 +842,8 @@ class HogeAI extends AIController {
 		roiBase = false;
 		buildingTimeBase = false;
 		vehicleProfibitBase = true;
-		
+
+		if(isAutoPhaseStrategy == 1) PhaseStrategy.Get().UpdatePhase();
 		return;
 		/*
 		local landVts = [AIVehicle.VT_RAIL, AIVehicle.VT_ROAD, AIVehicle.VT_AIR];
@@ -857,6 +897,9 @@ class HogeAI extends AIController {
 	}
 	
 	function ScanPlaces() {
+		if (GetSetting("assist_mode") == 1) {
+			return;
+		}
 		_ScanPlaces();
 		routeCandidates.Clear();
 	}
@@ -894,6 +937,7 @@ class HogeAI extends AIController {
 			routeCandidates.CalculateMinValue();
 			routeCandidates.Extend( GetTransferCandidates() );
 			routeCandidates.Extend( GetMeetPlaceCandidates() );
+			routeCandidates.Extend( GetIronWorksHubCandidates() );
 		}
 		local minValue = routeCandidates.minValue;
 		
@@ -1158,7 +1202,7 @@ class HogeAI extends AIController {
 			estimate = t.estimate
 			limitDate = limitDate
 		});
-		if(t.estimate.value < 0) {
+		if(t.estimate.value < 0 && explain.find("ASSIST") != 0 && explain.find("HUB") != 0) {
 			HgLog.Info("t.estimate.value < 0 ("+t.estimate.value+") "+explain);
 			return null;
 		}
@@ -1189,7 +1233,7 @@ class HogeAI extends AIController {
 	}
 	
 	function ScanRoutes() {
-		HgLog.Info("###### Scan routes");
+		if (GetSetting("assist_mode") != 1) HgLog.Info("###### Scan routes");
 		
 		if(HogeAI.Get().IsInfrastructureMaintenance()) {
 			foreach(route in TrainRoute.removed) { // TODO: Save/Loadに対応していない
@@ -1209,7 +1253,7 @@ class HogeAI extends AIController {
 				continue;
 			}
 			local lastScanDate = lastScanRouteDates.rawin(route.id) ? lastScanRouteDates.rawget(route.id) : null;
-			if(lastScanDate!=null && lastScanDate + 10 * 365 < AIDate.GetCurrentDate()) {
+			if(lastScanDate!=null && lastScanDate + 10 * 365 > AIDate.GetCurrentDate()) {
 				 // やたらとreturn route作成失敗を繰り返すので10年に1度
 				continue;
 			}
@@ -1320,7 +1364,7 @@ class HogeAI extends AIController {
 					yield route;
 					count ++;
 					if(count >= 25) { // 一か所のソースにつき最大
-						break;z
+						break;
 					}
 				}
 				HgLog.Info("}");
@@ -1343,7 +1387,7 @@ class HogeAI extends AIController {
 		local ignoreCargos = {};
 		
 		HgLog.Info("IsForceToHandleFright: "+IsForceToHandleFright());
-		if(IsForceToHandleFright()  && !roiBase) {
+		if(IsForceToHandleFright() && !roiBase && !(isAutoPhaseStrategy == 1 && PhaseStrategy.Get().currentPhase == PhaseStrategy.PHASE_EARLY_PAX)) {
 			local paxMailOnly = true;
 			foreach(route in Route.GetAllRoutes()) {
 				if(!CargoUtils.IsPaxOrMail(route.cargo)) {
@@ -1423,7 +1467,7 @@ class HogeAI extends AIController {
 			}
 
 			local stdProduction = roiBase ? 210 : 890;
-			foreach(routeClass in [TrainRoute, RoadRoute, WaterRoute, AirRoute]) {
+			foreach(routeClass in [WaterRoute, TrainRoute, RoadRoute, AirRoute]) {
 				//HgLog.Info("step1 "+routeClass.GetLabel());
 				if(routeClass.IsTooManyVehiclesForNewRoute(routeClass)) {
 					//HgLog.Info("Too many vehicles."+routeClass.GetLabel());
@@ -1477,7 +1521,7 @@ class HogeAI extends AIController {
 				
 				HgLog.Info("Estimate:" + routeClass.GetLabel()+"["+AICargo.GetName(cargo)+"] prod:"+stdProduction);
 				foreach(distanceIndex, distance in distanceEstimateSamples) {
-					if(vehicleType != AIVehicle.VT_AIR && distance > 550) {
+					if(train_max_route_distance > 0 && distance > train_max_route_distance) {
 						continue;
 					}
 					local estimate = Route.Estimate(routeClass.GetVehicleType(), cargo, distance, stdProduction, CargoUtils.IsPaxOrMail(cargo) ? true: false, infrastractureTypes);
@@ -1504,6 +1548,9 @@ class HogeAI extends AIController {
 					} else {
 						r.score <- maxValue * 1000 + r.production;
 					}
+					if(isAutoPhaseStrategy == 1) {
+						r.score = r.score * PhaseStrategy.Get().GetCargoScoreMultiplier(cargo) / 100;
+					}
 				}
 				if(cargoResult.len() >= 1) {
 					HgLog.Info("cargoResult:"+cargoResult.len());
@@ -1518,7 +1565,7 @@ class HogeAI extends AIController {
 						} else if(vehicleType == AIVehicle.VT_WATER) {
 							foreach(r in cargoResult) {
 //								r.scoreWater <- (r.place.GetCoasts(cargo) != null ? 1 : 0) * 10000 + min(9999,r.production);	
-								r.scoreWater <- (r.place.IsNearWater(cargo) ? 1 : 0) * 10000 +  min(9999,r.production);				
+								r.scoreWater <- (r.place.IsNearWater(cargo) ? 1 : 0) * 50000 +  min(9999,r.production);				
 							}
 							cargoResult.sort(function(a,b){
 								return -(a.scoreWater - b.scoreWater);
@@ -1797,7 +1844,26 @@ class HogeAI extends AIController {
 					if(ecs && t.place.IsAccepting() && t.place.IsEcsHardNewRouteDest(cargo)) {
 						t.score /= 2;
 					}
-				
+
+					// Feature 4: Boost Iron Works near map corners for diagonal routes
+					if(firs && IsPreferIronWorks == 1) {
+						local acceptPlace = orgPlace.IsAccepting() ? orgPlace : t.place;
+						if(acceptPlace instanceof HgIndustry && acceptPlace.IsIronWorks()) {
+							local cornerBoost = GetCornerProximityBoost(acceptPlace.GetLocation());
+							t.score = t.score * cornerBoost / 100;
+						}
+					}
+
+					// Phased strategy: boost cargo/industry scores by phase
+					if(isAutoPhaseStrategy == 1) {
+						local strategy = PhaseStrategy.Get();
+						t.score = t.score * strategy.GetCargoScoreMultiplier(cargo) / 100;
+						local acceptPlace = orgPlace.IsAccepting() ? orgPlace : t.place;
+						if(acceptPlace instanceof HgIndustry && acceptPlace.IsScalableIndustry()) {
+							t.score = t.score * strategy.GetIndustryScoreMultiplier(acceptPlace) / 100;
+						}
+					}
+
 					candidates.push(t);
 				} else {
 					//HgLog.Info("EstimateAdditional==null "+vt+" "+AICargo.GetName(cargo)+" "+t.distance+" "+estimateProduction+" "+destPlace+" "+srcPlace);
@@ -1896,7 +1962,42 @@ class HogeAI extends AIController {
 		HgLog.Info("} GetMeetPlaceCandidates");
 		return result;
 	}
-	
+
+	// Feature 4: Iron Works hub - scan for Iron Works and generate candidates for unmet inputs
+	function GetIronWorksHubCandidates() {
+		if(!HogeAI.Get().firs || HogeAI.Get().IsPreferIronWorks == 0) return [];
+		HgLog.Info("GetIronWorksHubCandidates {");
+		local result = [];
+		foreach(route in Route.GetAllRoutes()) {
+			local place = route.srcHgStation.place;
+			if(place == null) continue;
+			if(!(place instanceof HgIndustry)) continue;
+			if(!place.IsIronWorks()) continue;
+			if(!route.NeedsAdditionalProducing()) continue;
+			result.extend( GetMeetPlacePlans( place, route ) );
+			HgLog.Info("IronWorksHub: found unmet inputs at "+place.GetName());
+		}
+		HgLog.Info("} GetIronWorksHubCandidates");
+		return result;
+	}
+
+	// Feature 4: Score boost for Iron Works near map corners (diagonal routes = more distance per tile)
+	// Returns 100-200 (percentage). 200 = right in a corner, 100 = center of map.
+	function GetCornerProximityBoost(tile) {
+		local x = AIMap.GetTileX(tile);
+		local y = AIMap.GetTileY(tile);
+		local mapX = AIMap.GetMapSizeX();
+		local mapY = AIMap.GetMapSizeY();
+		// Distance from each edge as fraction 0.0-0.5 (0 = edge, 0.5 = center)
+		local fx = min(x, mapX - x).tofloat() / mapX;
+		local fy = min(y, mapY - y).tofloat() / mapY;
+		// Corner proximity: 0.0 = corner, 0.5 = center of edge, ~0.7 = center of map
+		local cornerDist = (fx + fy); // 0.0 to 1.0
+		// Boost: 200% at corner (cornerDist=0), 100% at center (cornerDist>=0.5)
+		local boost = max(100, 200 - (cornerDist * 200).tointeger());
+		return boost;
+	}
+
 	function GetTransferCandidates(originalRoute=null,  options={}) {
 		if(originalRoute == null) {
 			HgLog.Info("GetTransferCandidates ALL {");
@@ -3389,10 +3490,10 @@ class HogeAI extends AIController {
 		/*if(ecs) { // TODO ECSでは頻繁にdestが受け入れなくなり、destが変更になる事から対応が難しい, YETIも必要な経路では無い事が多い=>受け入れ拒否に対する対応が進んでいる
 			return;
 		}*/
-	
-		HgLog.Info("CheckBuildReturnRoute:"+route+" "+route.GetDistance());
+
 		if(route.returnRoute == null && route.GetDistance() >= 800
 				&& !route.IsBiDirectional() && !route.IsSingle() && !route.IsTransfer() && !route.IsChangeDestination() && !route.cannotChangeDest) {
+			HgLog.Info("CheckBuildReturnRoute:"+route+" "+route.GetDistance());
 			HgLog.Info("SearchReturnPlacePairs route:"+route);
 			local t = SearchReturnPlacePairs(route.GetPathAllDestToSrc(), route.cargo);
 			if(t.pairs.len() >= 1) {
@@ -3955,6 +4056,273 @@ class HogeAI extends AIController {
 		return true;
 	}
 	
+	function CheckAssistRequest() {
+		if (GetSetting("assist_request_pending") == 1) {
+			local srcId = GetSetting("assist_source_industry");
+			local dstId = GetSetting("assist_dest_industry");
+			local cargo = GetSetting("assist_cargo");
+			OnAssistRouteRequest(srcId, dstId, cargo);
+		}
+		if (GetSetting("assist_hub_pending") == 1) {
+			local hubId = GetSetting("assist_hub_industry");
+			OnDesignateHub(hubId);
+		}
+	}
+
+	function OnAssistRouteRequest(srcId, dstId, cargo) {
+		if (!AIIndustry.IsValidIndustry(srcId) || !AIIndustry.IsValidIndustry(dstId)) {
+			HgLog.Warning("Assist: Invalid industry IDs src:" + srcId + " dst:" + dstId);
+			return;
+		}
+		HgLog.Info("#### Assist Request: " + AIIndustry.GetName(srcId)
+			+ " -> " + AIIndustry.GetName(dstId)
+			+ " [" + AICargo.GetName(cargo) + "]");
+
+		local src = HgIndustry(srcId, true);
+		local dest = HgIndustry(dstId, false);
+
+		local distance = AIMap.DistanceManhattan(src.GetLocation(), dest.GetLocation());
+		local production = src.GetLastMonthProduction(cargo);
+		if (production == 0) production = 50;
+
+		local isBidirectional = dest.IsAcceptingAndProducing(cargo) && src.IsAcceptingAndProducing(cargo);
+
+		local vtSetting = GetSetting("assist_vehicle_type");
+
+		local estimate;
+		if (vtSetting != 255 && vtSetting >= 0 && vtSetting <= 3) {
+			/* Specific vehicle type requested by player. */
+			estimate = Route.Estimate(vtSetting, cargo, distance, production, isBidirectional);
+			if (estimate != null && !("vehicleType" in estimate)) {
+				estimate.vehicleType <- vtSetting;
+			}
+		} else {
+			/* Auto: filter vehicle types to those that can physically connect src and dest. */
+			local viableTypes = [];
+			foreach(vt in Route.allVehicleTypes) {
+				if (vt == AIVehicle.VT_WATER) {
+					if (src.GetCoasts(cargo) == null && dest.GetCoasts(cargo) == null) continue;
+				}
+				viableTypes.push(vt);
+			}
+			estimate = Route.EstimateBestVehicleTypeFrom(viableTypes, cargo, distance, production, isBidirectional);
+		}
+		if (estimate == null) {
+			HgLog.Warning("Assist: No viable vehicle type found");
+			return;
+		}
+
+		local t = {
+			cargo = cargo,
+			src = src,
+			dest = dest,
+			vehicleType = estimate.vehicleType,
+			estimate = estimate,
+			isBiDirectional = isBidirectional,
+		};
+		t.explain <- "ASSIST " + estimate.value + " "
+			+ Route.Class(t.vehicleType).GetLabel() + " "
+			+ dest + "<=" + src + "[" + AICargo.GetName(cargo) + "] dist:" + distance;
+
+		local dirtyPlaces = {};
+		local pendingPlans = [];
+		limitDate = AIDate.GetCurrentDate() + 365 * 3;
+		local builder = CreateBuilder(t, pendingPlans, dirtyPlaces, limitDate);
+		if (builder != null) {
+			HgLog.Info("#### Assist Build " + t.explain + " {");
+			local newRoutes = builder.Build();
+			HgLog.Info("} Assist Build");
+			if (newRoutes != null) {
+				HgLog.Info("Assist: Route built successfully!");
+				foreach(plan in pendingPlans) {
+					routeCandidates.Insert(plan);
+				}
+			} else {
+				HgLog.Warning("Assist: Build failed");
+			}
+		} else {
+			HgLog.Warning("Assist: Could not create builder for " + t.explain);
+		}
+	}
+
+	function OnDesignateHub(hubId) {
+		if (!AIIndustry.IsValidIndustry(hubId)) {
+			HgLog.Warning("Hub: Invalid industry ID " + hubId);
+			return;
+		}
+		local hubName = AIIndustry.GetName(hubId);
+		HgLog.Info("#### Hub Designation: " + hubName + " {");
+
+		local hub = HgIndustry(hubId, false);
+		local acceptCargos = hub.GetAccepting().GetCargos();
+		HgLog.Info("Hub accepts " + acceptCargos.len() + " cargos");
+
+		local dirtyPlaces = {};
+		local pendingPlans = [];
+		limitDate = AIDate.GetCurrentDate() + 365 * 5;
+
+		foreach(cargo in acceptCargos) {
+			HgLog.Info("Hub: Searching suppliers for " + AICargo.GetName(cargo) + " {");
+
+			// Find producing places for this cargo
+			local places = Place.GetNotUsedProducingPlaces(cargo, 300, null);
+			if(places.len() == 0) {
+				HgLog.Warning("Hub: No producers found for " + AICargo.GetName(cargo));
+				continue;
+			}
+
+			// Score by production and distance to hub
+			local hubTile = hub.GetLocation();
+			local scored = [];
+			foreach(place in places) {
+				local production = place.GetExpectedProduction(cargo, AIVehicle.VT_RAIL);
+				if(production == 0) continue;
+				local distance = AIMap.DistanceManhattan(place.GetLocation(), hubTile);
+				if(distance < 20 || distance > 2000) continue;
+				scored.push({
+					place = place,
+					production = production,
+					distance = distance,
+					score = production * 1000 / max(1, distance)
+				});
+			}
+
+			scored.sort(function(a, b) { return b.score - a.score; });
+
+			// Build route from best producer to hub
+			local built = false;
+			foreach(candidate in scored) {
+				local src = candidate.place;
+				local estimate = Route.EstimateBestVehicleType(cargo, candidate.distance, candidate.production, false);
+				if(estimate == null) continue;
+
+				local t = {
+					cargo = cargo,
+					src = src,
+					dest = hub,
+					vehicleType = estimate.vehicleType,
+					estimate = estimate,
+					isBiDirectional = false,
+				};
+				t.explain <- "HUB " + estimate.value + " "
+					+ Route.Class(t.vehicleType).GetLabel() + " "
+					+ hub + "<=" + src + "[" + AICargo.GetName(cargo) + "] dist:" + candidate.distance;
+
+				local builder = CreateBuilder(t, pendingPlans, dirtyPlaces, limitDate);
+				if(builder != null) {
+					HgLog.Info("Hub: Building " + t.explain);
+					local newRoutes = builder.Build();
+					if(newRoutes != null) {
+						HgLog.Info("Hub: Route built for " + AICargo.GetName(cargo));
+						built = true;
+						break;
+					}
+				}
+				DoInterval();
+				if(limitDate < AIDate.GetCurrentDate()) break;
+			}
+			if(!built) {
+				HgLog.Warning("Hub: Failed to build route for " + AICargo.GetName(cargo));
+			}
+			HgLog.Info("} Hub: " + AICargo.GetName(cargo));
+			DoInterval();
+		}
+
+		// Add pending plans to route candidates
+		foreach(plan in pendingPlans) {
+			routeCandidates.Insert(plan);
+		}
+		HgLog.Info("} Hub Designation complete: " + hubName);
+	}
+
+	function DumpRouteInfo() {
+		AILog.ClearRouteInfo();
+		local allRoutes = Route.GetAllRoutes();
+		foreach(route in allRoutes) {
+			try {
+				if(route.isRemoved) continue;
+				local srcName = "???";
+				local destName = "???";
+				try {
+					srcName = route.srcHgStation != null ? route.srcHgStation.stationGroup.GetName() : "???";
+				} catch(e) {}
+				try {
+					destName = route.destHgStation != null ? route.destHgStation.stationGroup.GetName() : "???";
+				} catch(e) {}
+				local cargoName = AICargo.GetName(route.cargo);
+				local vt = route.GetVehicleType();
+				local vtLabel = VehicleUtils.GetTypeName(vt);
+				local vCount = 0;
+				local profit = 0;
+				if(route.vehicleGroup != null) {
+					vCount = AIGroup.GetNumVehicles(route.vehicleGroup, vt);
+					profit = AIGroup.GetProfitLastYear(route.vehicleGroup);
+				}
+				local status = "Active";
+				if(route.isClosed) status = "Closed";
+				else if("isWaitingProduction" in route && route.isWaitingProduction) status = "Waiting";
+
+				local line1 = srcName + " -> " + destName + " [" + cargoName + "]";
+				local line2 = "  " + vtLabel + " | " + vCount + " vehicles | " + profit + "/yr | " + status;
+				AILog.RouteInfo(line1, line2);
+			} catch(e) {}
+		}
+	}
+
+	function UpdateAssistEstimate() {
+		try {
+			local srcId = GetSetting("assist_source_industry");
+			local dstId = GetSetting("assist_dest_industry");
+			local cargo = GetSetting("assist_cargo");
+			local vtSetting = GetSetting("assist_vehicle_type");
+
+			if (!AIIndustry.IsValidIndustry(srcId) || !AIIndustry.IsValidIndustry(dstId) || cargo == 255) {
+				AILog.AssistEstimate("");
+				return;
+			}
+
+			local src = HgIndustry(srcId, true);
+			local dest = HgIndustry(dstId, false);
+			local distance = AIMap.DistanceManhattan(src.GetLocation(), dest.GetLocation());
+			local production = src.GetLastMonthProduction(cargo);
+			if (production == 0) production = 50;
+			local isBiDir = dest.IsAcceptingAndProducing(cargo) && src.IsAcceptingAndProducing(cargo);
+
+			local estimate;
+			if (vtSetting != 255 && vtSetting >= 0 && vtSetting <= 3) {
+				estimate = Route.Estimate(vtSetting, cargo, distance, production, isBiDir);
+				if (estimate != null && !("vehicleType" in estimate)) {
+					estimate.vehicleType <- vtSetting;
+				}
+			} else {
+				local viableTypes = [];
+				foreach(vt in Route.allVehicleTypes) {
+					if (vt == AIVehicle.VT_WATER) {
+						if (src.GetCoasts(cargo) == null && dest.GetCoasts(cargo) == null) continue;
+					}
+					viableTypes.push(vt);
+				}
+				estimate = Route.EstimateBestVehicleTypeFrom(viableTypes, cargo, distance, production, isBiDir);
+			}
+
+			if (estimate == null) {
+				AILog.AssistEstimate("No viable route found for this configuration");
+				return;
+			}
+
+			local vtName = VehicleUtils.GetTypeName(estimate.vehicleType);
+			local engineName = AIEngine.GetName(estimate.engine);
+			local cost = estimate.price * estimate.vehiclesPerRoute + ("buildingCost" in estimate ? estimate.buildingCost : 0);
+			local roiWhole = estimate.roi / 10;
+			local roiFrac = estimate.roi % 10;
+
+			local text = vtName + " (" + engineName + ") | Income: " + estimate.routeIncome + "/yr | ROI: " + roiWhole + "." + roiFrac + "x | Vehicles: " + estimate.vehiclesPerRoute + " | Cost: " + cost;
+			AILog.AssistEstimate(text);
+		} catch(e) {
+			AILog.AssistEstimate("");
+		}
+	}
+
 	function CheckEvent() {
 		while(AIEventController.IsEventWaiting()) {
 			local event = AIEventController.GetNextEvent();
@@ -4087,6 +4455,8 @@ class HogeAI extends AIController {
 
 		BuildUtils.Get().Save(table);
 
+		if(isAutoPhaseStrategy == 1) PhaseStrategy.Get().SavePhase(table);
+
 		table.routeCandidates <- routeCandidates.Save();
 		table.constractions <- constructions;
 		table.pendingConstructions <- pendingConstructions;
@@ -4145,6 +4515,7 @@ class HogeAI extends AIController {
 			lastTransferCandidates = loadData.lastTransferCandidates;
 		}
 		lastScanRouteDates = loadData.lastScanRouteDates;
+		if(isAutoPhaseStrategy == 1) PhaseStrategy.Get().LoadPhase(loadData);
 		Place.LoadStatics(loadData);
 		HgStation.LoadStatics(loadData);
 		TrainInfoDictionary.LoadStatics(loadData);
@@ -4173,7 +4544,7 @@ class HogeAI extends AIController {
 	}
 
 	function SetCompanyName() {
-		AICompany.SetPresidentName("R. Ishibashi");
+		AICompany.SetPresidentName("A. Magellan");
 		if(AICompany.GetName( AICompany.COMPANY_SELF ).find("Company") != null) {
 			return;
 		}
@@ -4254,15 +4625,11 @@ class HogeAI extends AIController {
 	function WaitDays(days, strict = false) {
 		days /= GetDayLengthFactor();
 		days = max(days,1);
-		HgLog.Info("WaitDays:"+days);
+		if (GetSetting("assist_mode") != 1) HgLog.Info("WaitDays:"+days);
 		local d = AIDate.GetCurrentDate() + days;
 		while(AIDate.GetCurrentDate() < d) {
-			if(strict) {
-				AIController.Sleep(1);
-			} else {
-				DoPendings();
-			}
-			DoInterval();
+			AIController.Sleep(1);
+			if(!strict) DoInterval();
 		}
 	}
 	
@@ -4457,6 +4824,33 @@ class HogeAI extends AIController {
 			maxAircraft = 0;
 		}
 		isDistantJoinStations = AIGameSettings.GetValue("station.distant_join_stations") == 1;
+
+		// Read custom AI settings
+		infra_min_platform_length = GetSetting("infra_min_platform_length");
+		infra_max_platform_num = GetSetting("infra_max_platform_num");
+		infra_station_upgrade = GetSetting("infra_station_upgrade");
+		train_route_priority = GetSetting("train_route_priority");
+		train_vehicles_per_route = GetSetting("train_vehicles_per_route");
+		ship_route_priority = GetSetting("ship_route_priority");
+		ship_vehicles_per_route = GetSetting("ship_vehicles_per_route");
+		ship_aggressiveness = GetSetting("ship_aggressiveness");
+		road_route_priority = GetSetting("road_route_priority");
+		road_vehicles_per_route = GetSetting("road_vehicles_per_route");
+		air_route_priority = GetSetting("air_route_priority");
+		air_vehicles_per_route = GetSetting("air_vehicles_per_route");
+		routing_cardinal_cost = GetSetting("routing_cardinal_cost");
+		routing_diagonal_cost = GetSetting("routing_diagonal_cost");
+		routing_turn_cost = GetSetting("routing_turn_cost");
+		routing_slope_cost = GetSetting("routing_slope_cost");
+		infra_max_train_length = GetSetting("infra_max_train_length");
+		train_physics_formula = GetSetting("train_physics_formula");
+		train_min_hp_per_ton = GetSetting("train_min_hp_per_ton");
+		train_max_route_distance = GetSetting("train_max_route_distance");
+		ship_production_select = GetSetting("ship_production_select");
+		infra_water_dig_limit = GetSetting("infra_water_dig_limit");
+		infra_water_dig_height = GetSetting("infra_water_dig_height");
+		IsPreferIronWorks = GetSetting("IsPreferIronWorks");
+		isAutoPhaseStrategy = GetSetting("IsAutoPhaseStrategy");
 		isInfrastructureMaintenance = AIGameSettings.GetValue("economy.infrastructure_maintenance") == 1;
 		freightTrains = AIGameSettings.GetValue("vehicle.freight_trains");
 		trainSlopeSteepness = AIGameSettings.GetValue("vehicle.train_slope_steepness");

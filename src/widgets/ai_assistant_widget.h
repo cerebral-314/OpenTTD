@@ -26,6 +26,38 @@ enum AIAssistantWidgets : WidgetID {
 	WID_AIA_LOG_PANEL,           ///< Log output panel.
 	WID_AIA_SCROLLBAR,           ///< Vertical scrollbar for the log panel.
 	WID_AIA_HSCROLLBAR,          ///< Horizontal scrollbar for the log panel.
+
+	/* Tab buttons. */
+	WID_AIA_TAB_GENERAL,         ///< General tab button.
+	WID_AIA_TAB_VEHICLES,        ///< Vehicles tab button.
+	WID_AIA_TAB_BEHAVIOR,        ///< Behavior tab button.
+	WID_AIA_TAB_INFRASTRUCTURE,  ///< Infrastructure tab button.
+	WID_AIA_TAB_LOG,             ///< Log tab button.
+	WID_AIA_TAB_SELECTION,       ///< Stacked selection for tab content.
+
+	/* Settings panel. */
+	WID_AIA_SETTINGS_PANEL,      ///< Scrollable settings list panel.
+	WID_AIA_SETTINGS_SCROLLBAR,  ///< Vertical scrollbar for settings panel.
+	WID_AIA_SETTING_DROPDOWN,    ///< Dropdown for labeled setting values.
+
+	/* Assist mode widgets. */
+	WID_AIA_MODE_DROPDOWN,       ///< Mode selector dropdown (Automatic/Assist).
+	WID_AIA_MODE_SELECTION,      ///< NWID_SELECTION for mode-specific content.
+	WID_AIA_SELECT_SOURCE,       ///< "Select Source" button for map selection.
+	WID_AIA_SELECT_DEST,         ///< "Select Destination" button for map selection.
+	WID_AIA_SOURCE_LABEL,        ///< Label showing selected source industry.
+	WID_AIA_DEST_LABEL,          ///< Label showing selected destination industry.
+	WID_AIA_CARGO_DROPDOWN,      ///< Cargo type dropdown for assist mode.
+	WID_AIA_VEHICLE_DROPDOWN,    ///< Vehicle type dropdown for assist mode.
+	WID_AIA_BUILD_ROUTE,         ///< "Build Route" submit button.
+	WID_AIA_ASSIST_STATUS,       ///< Assist mode status text.
+	WID_AIA_DESIGNATE_HUB,      ///< "Designate Iron Works Hub" button for map selection.
+	WID_AIA_HUB_LABEL,          ///< Label showing designated hub industry.
+
+	/* Routes tab widgets. */
+	WID_AIA_TAB_ROUTES,          ///< Routes tab button.
+	WID_AIA_ROUTES_PANEL,        ///< Scrollable routes list panel.
+	WID_AIA_ROUTES_SCROLLBAR,    ///< Vertical scrollbar for routes panel.
 };
 
 #endif /* WIDGETS_AI_ASSISTANT_WIDGET_H */

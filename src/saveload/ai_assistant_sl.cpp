@@ -91,7 +91,7 @@ struct AIASChunkHandler : ChunkHandler {
 				continue;
 			}
 
-			if (_game_mode == GM_MENU || (_networking && !_network_server)) {
+			if (_game_mode == GM_MENU) {
 				AIInstance::LoadEmpty();
 				continue;
 			}

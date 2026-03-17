@@ -74,16 +74,23 @@ class Route {
 	}
 
 	static function EstimateBestVehicleType(cargo, distance, production, isBidirectional) {
+		return Route.EstimateBestVehicleTypeFrom(Route.allVehicleTypes, cargo, distance, production, isBidirectional);
+	}
+
+	static function EstimateBestVehicleTypeFrom(vehicleTypes, cargo, distance, production, isBidirectional) {
 		local result = null;
-		foreach(vehicleType in Route.allVehicleTypes) {
+		local resultVt = null;
+		foreach(vehicleType in vehicleTypes) {
 			local estimate = Route.Estimate(vehicleType, cargo, distance, production, isBidirectional);
 			if(estimate != null) {
-				if(result == null) {
+				if(result == null || result.value < estimate.value) {
 					result = estimate;
-				} else if(result.value < estimate.value) {
-					result = estimate;
+					resultVt = vehicleType;
 				}
 			}
+		}
+		if(result != null && !("vehicleType" in result)) {
+			result.vehicleType <- resultVt;
 		}
 		return result;
 	}
@@ -255,15 +262,16 @@ class Route {
 	}
 
 	function GetRouteWeightingVt(vehicleType) {
+		local ai = HogeAI.Get();
 		switch(vehicleType) {
 			case AIVehicle.VT_RAIL:
-				return 3;
+				return ai.train_route_priority;
 			case AIVehicle.VT_WATER:
-				return 2;
+				return ai.ship_route_priority;
 			case AIVehicle.VT_ROAD:
-				return 1;
+				return ai.road_route_priority;
 			case AIVehicle.VT_AIR:
-				return 2;
+				return ai.air_route_priority;
 		}
 		HgLog.Error("bug GetRouteWeighting "+this);
 	}
@@ -273,15 +281,16 @@ class Route {
 	}
 	
 	function GetRouteCapacityVt(vehicleType) {
+		local ai = HogeAI.Get();
 		switch(vehicleType) {
 			case AIVehicle.VT_RAIL:
-				return 10;
+				return ai.train_vehicles_per_route;
 			case AIVehicle.VT_WATER:
-				return 10;
+				return ai.ship_vehicles_per_route;
 			case AIVehicle.VT_ROAD:
-				return 1;
+				return ai.road_vehicles_per_route;
 			case AIVehicle.VT_AIR:
-				return 1;
+				return ai.air_vehicles_per_route;
 		}
 		HgLog.Error("bug GetRouteWeighting "+this);
 	}

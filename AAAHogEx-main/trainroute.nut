@@ -2976,14 +2976,11 @@ class TrainRouteBuilder extends RouteBuilder {
 			destStationFactory.useSingle = useSingle;
 			destStationFactory.useSimple = useSimpleStation;
 			local estimatedPlatformLength = trainLength;
-			if(canChangeDest && HogeAI.Get().roiBase && HogeAI.Get().GetQuarterlyIncome() > HogeAI.Get().GetInflatedMoney(50000)) {
-				estimatedPlatformLength *= 2; //roiBaseの場合、将来延ばす分も考慮
-			}
 			destStationFactory.estimatedPlatformLength = estimatedPlatformLength;
 			if(maxPlatformLength != 0) {
 				destStationFactory.estimatedPlatformLength = min(destStationFactory.estimatedPlatformLength, maxPlatformLength);
 			}
-			if(forRawPlace) {
+			if(forRawPlace && HogeAI.Get().infra_max_train_length == 0) {
 				destStationFactory.platformLength = 3;
 			}
 			if(dest instanceof Place) {

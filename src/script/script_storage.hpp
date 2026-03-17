@@ -71,6 +71,8 @@ private:
 
 	ScriptEventQueue event_queue; ///< Event queue for this script.
 	ScriptLogTypes::LogData log_data; ///< Log data storage.
+	ScriptLogTypes::RouteDisplayData route_display_data; ///< Route display data for the AI Assistant Routes tab.
+	std::string assist_estimate_text; ///< Estimate preview text for assist mode.
 
 public:
 	ScriptStorage();

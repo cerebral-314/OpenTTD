@@ -123,16 +123,16 @@ class RailPathFinder
 			_cost_tunnel_per_tile_ex  = 200;
 			_cost_tunnel_per_tile_ex2 = 300;
 		}
-		_cost_diagonal_tile = 67;
+		_cost_diagonal_tile = HogeAI.Get().routing_diagonal_cost;
 		_cost_doublediagonal_sea = 100000;
 		_cost_guide = 900; //1500; //20;
-		_cost_under_bridge = 50;	
+		_cost_under_bridge = 50;
 		_cost_danger = 10000;
 
-		
+
 		_estimate_rate = 2;
-		_cost_tile = 100;
-		_cost_turn = 300;
+		_cost_tile = HogeAI.Get().routing_cardinal_cost;
+		_cost_turn = HogeAI.Get().routing_turn_cost;
 		_cost_tight_turn = distance!=null && distance<40 ? 100 : 1500; //isReverse ? 300 : 1500;
 		_cost_tight_turn_rev = 1500;
 		_cost_bridge_per_tile = 100;//50
@@ -144,7 +144,7 @@ class RailPathFinder
 		_bottom_ex_tunnel_length = 7; //platformLength == null ? 7 : max( 7, platformLength );
 		_bottom_ex2_tunnel_length = _bottom_ex_tunnel_length  * 3 / 2 + 1;
 		
-		_cost_slope = 100; // トンネルを使ってもらう為にこれくらい必要
+		_cost_slope = HogeAI.Get().routing_slope_cost; // トンネルを使ってもらう為にこれくらい必要
 		_max_slope = 2;
 		if(engine != null && cargo != null) {/*
 			local totalWeight = VehicleUtils.GetCargoWeight(cargo,30*13) + 18*13 + 145;
@@ -799,7 +799,7 @@ class RailPathFinder
 			local dy = abs(AIMap.GetTileY(cur_tile) - AIMap.GetTileY(goal[0]));
 			//local goalCost = goal.len() >= 3 ? goal[2] : 0;
 			
-			min_cost = min(min_cost, min(dx, dy) * 70 * 2 + (max(dx, dy) - min(dx, dy)) * 100/* + goalCost*/);
+			min_cost = min(min_cost, min(dx, dy) * self._cost_diagonal_tile * 2 + (max(dx, dy) - min(dx, dy)) * self._cost_tile/* + goalCost*/);
 		}
 		
 		local guide = 0;

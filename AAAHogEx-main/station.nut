@@ -1321,7 +1321,7 @@ class RailStationFactory extends StationFactory {
 	
 	function CreateBest(target, cargo, toTile, useStationGroup = true) {
 		if(minPlatformLength == null) {
-			minPlatformLength = 4;
+			minPlatformLength = HogeAI.Get().infra_min_platform_length;
 		}
 		if(platformLength == null) {
 			platformLength = GetMaxStatoinLength(cargo);
@@ -1343,17 +1343,23 @@ class RailStationFactory extends StationFactory {
 	}
 	
 	function GetMaxStatoinLength(cargo) {
+		local settingMax = AIGameSettings.GetValue("vehicle.max_train_length");
 		if(distance != null) {
 			if(estimatedPlatformLength != null) {
 				local r = estimatedPlatformLength;
 				r = max(r, 4 + distance / 68);
-				r = min(r, 6 + distance / 8);
+				// Use max_train_length as upper bound when setting enabled, otherwise old formula
+				if(HogeAI.Get().infra_max_train_length == 1) {
+					r = min(r, settingMax);
+				} else {
+					r = min(r, 6 + distance / 8);
+				}
 				return r;
 			} else {
-				return 4 + distance / 25;
+				return min(4 + distance / 25, settingMax);
 			}
 		} else {
-			return 7;
+			return HogeAI.Get().infra_max_train_length == 1 ? settingMax : 7;
 		}
 	}
 
@@ -1526,12 +1532,13 @@ class SrcRailStationFactory extends RailStationFactory {
 	}
 
 	function GetPlatformNum() {
+		local maxPlat = HogeAI.Get().infra_max_platform_num;
 		if(useSingle) {
 			return 1;
 		} else if(useSimple || HogeAI.Get().IsInfrastructureMaintenance()) {
-			return 2;
+			return min(2, maxPlat);
 		} else {
-			return 3;
+			return min(3, maxPlat);
 		}
 	}
 	function GetPlatformLength() {
@@ -1560,9 +1567,9 @@ class SrcRailStationFactory extends RailStationFactory {
 class DestRailStationFactory extends RailStationFactory {
 	platformNum = null;
 	
-	constructor(platformNum=3) {
+	constructor(platformNum=null) {
 		RailStationFactory.constructor();
-		this.platformNum = platformNum;
+		this.platformNum = platformNum != null ? platformNum : HogeAI.Get().infra_max_platform_num;
 	}
 	
 	function GetPlatformNum() {

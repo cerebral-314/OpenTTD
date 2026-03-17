@@ -113,10 +113,20 @@ void CcAI(Commands cmd, const CommandCost &result, const CommandDataBuffer &data
 	 * when the company does not exist anymore.
 	 */
 	const Company *c = Company::GetIfValid(_current_company);
-	if (c == nullptr || c->ai_instance == nullptr) return;
+	if (c == nullptr) return;
 
-	if (c->ai_instance->DoCommandCallback(result, data, std::move(result_data), cmd)) {
-		c->ai_instance->Continue();
+	if (c->ai_instance != nullptr) {
+		if (c->ai_instance->DoCommandCallback(result, data, std::move(result_data), cmd)) {
+			c->ai_instance->Continue();
+		}
+		return;
+	}
+
+	/* AI Assistant on a human company — reuses CcAI for vanilla server compatibility. */
+	if (c->ai_assistant_instance != nullptr) {
+		if (c->ai_assistant_instance->DoCommandCallback(result, data, std::move(result_data), cmd)) {
+			c->ai_assistant_instance->Continue();
+		}
 	}
 }
 

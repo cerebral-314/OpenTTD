@@ -2188,9 +2188,13 @@ class Place {
 				}
 			}
 		}
+		// Feature 4: Iron Works cascade - 1.5x for output chains
+		if(HogeAI.Get().IsPreferIronWorks == 1 && IsIronWorks()) {
+			result = result * 3 / 2;
+		}
 		return result;
 	}
-	
+
 	function GetAdditionalRouteIncome(cargo) {
 		if(!HogeAI.Get().firs) {
 			return 0;
@@ -2222,9 +2226,13 @@ class Place {
 				}
 			}
 		}
+		// Feature 4: Iron Works hub - 3x priority for inputs
+		if(HogeAI.Get().IsPreferIronWorks == 1 && IsIronWorks()) {
+			result *= 3;
+		}
 		return result;
 	}
-	
+
 	function GetNotToMeetCargos() {
 		return GetToMeetCargos(true);
 	}
@@ -2255,6 +2263,14 @@ class Place {
 		return Rectangle.Center(HgTile(GetLocation()),GetRadius());
 	}
 	
+	function IsIronWorks() {
+		return false;
+	}
+
+	function IsScalableIndustry() {
+		return false;
+	}
+
 	function _tostring() {
 		return GetName();
 	}
@@ -2560,7 +2576,30 @@ class HgIndustry extends Place {
 	function GetStockpiledCargo(cargo) {
 		return AIIndustry.GetStockpiledCargo(industry, cargo);
 	}
-		
+
+	// Feature 4: Detect Iron Works (accepts Iron Ore + Wood + Sand)
+	function IsIronWorks() {
+		if(!IsProcessing()) return false;
+		local acceptCargos = GetAccepting().GetCargos();
+		if(acceptCargos.len() < 3) return false;
+		local hasIOre = false;
+		local hasWood = false;
+		local hasSand = false;
+		foreach(c in acceptCargos) {
+			local label = AICargo.GetCargoLabel(c);
+			if(label == "IORE") hasIOre = true;
+			if(label == "WOOD") hasWood = true;
+			if(label == "SAND") hasSand = true;
+		}
+		return hasIOre && hasWood && hasSand;
+	}
+
+	function IsScalableIndustry() {
+		if(!IsProcessing()) return false;
+		return PhaseStrategy.Get().IsScalableIndustryType(
+			AIIndustry.GetIndustryType(industry));
+	}
+
 	function IsBuiltOnWater() {
 		return AIIndustry.IsBuiltOnWater(industry);
 	}

@@ -84,6 +84,12 @@ public:
 	void GameLoop();
 
 	/**
+	 * Check if the script is suspended waiting for a network command callback.
+	 * @return true if suspended with a negative delay (waiting for server).
+	 */
+	bool IsSuspendedForNetwork() const { return this->suspend < 0; }
+
+	/**
 	 * Let the VM collect any garbage.
 	 */
 	void CollectGarbage();
@@ -97,6 +103,16 @@ public:
 	 * Get the log pointer of this script.
 	 */
 	ScriptLogTypes::LogData &GetLogData();
+
+	/**
+	 * Get the route display data for the AI Assistant Routes tab.
+	 */
+	ScriptLogTypes::RouteDisplayData &GetRouteDisplayData();
+
+	/**
+	 * Get the assist estimate text for the AI Assistant status area.
+	 */
+	std::string &GetAssistEstimateText();
 
 	/**
 	 * Return a true/false reply for a DoCommand.

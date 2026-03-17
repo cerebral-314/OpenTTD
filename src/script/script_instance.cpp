@@ -339,6 +339,20 @@ ScriptLogTypes::LogData &ScriptInstance::GetLogData()
 	return ScriptObject::GetLogData();
 }
 
+ScriptLogTypes::RouteDisplayData &ScriptInstance::GetRouteDisplayData()
+{
+	ScriptObject::ActiveInstance active(*this);
+
+	return ScriptObject::GetRouteDisplayData();
+}
+
+std::string &ScriptInstance::GetAssistEstimateText()
+{
+	ScriptObject::ActiveInstance active(*this);
+
+	return ScriptObject::GetAssistEstimateText();
+}
+
 /*
  * All data is stored in the following format:
  * First 1 byte indicating if there is a data blob at all.

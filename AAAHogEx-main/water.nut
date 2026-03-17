@@ -72,11 +72,17 @@ class WaterRoute extends CommonRoute {
 	}
 	
 	function GetThresholdVehicleNumRateForNewRoute() {
-		return 0.9;
+		local aggressiveness = HogeAI.Get().ship_aggressiveness;
+		if(aggressiveness == 1) return 0.8;
+		if(aggressiveness == 2) return 0.9;
+		return 0.98; // aggressive
 	}
 
 	function GetThresholdVehicleNumRateForSupportRoute() {
-		return 0.9;
+		local aggressiveness = HogeAI.Get().ship_aggressiveness;
+		if(aggressiveness == 1) return 0.8;
+		if(aggressiveness == 2) return 0.9;
+		return 0.98; // aggressive
 	}
 
 	function GetLabel() {
@@ -1346,8 +1352,11 @@ class WaterPathBuilder {
 						HgLog.Warning("Cannot lower to zero."+HgTile(cur_tile)+" "+AIError.GetLastErrorString());
 						return false;
 					}
-					HogeAI.WaitForMoney(10000);
-					AIMarine.BuildCanal(cur_tile);
+					// Only build canal if tile didn't become sea (sea = ocean speed, canal = slower)
+					if(!WaterPathFinder.IsSea(cur_tile)) {
+						HogeAI.WaitForMoney(10000);
+						AIMarine.BuildCanal(cur_tile);
+					}
 				}
 			} else if(mode >= 1) {
 				if(prev!=null && (AIMarine.AreWaterTilesConnected(cur_tile,prev) || AIMap.DistanceManhattan(cur_tile, prev) == 2)) {
@@ -1601,7 +1610,7 @@ class WaterPathFinder {
 		if(canalBuildMode) { // TODO dockが遠くなりすぎてたどりつけなくなる問題
 			if (mode >= 200) return [];		
 		} else if(lowerMode) {
-			if ((mode - 256) >= 30) return [];		
+			if ((mode - 256) >= HogeAI.Get().infra_water_dig_limit) return [];		
 		}
 		
 		//HgLog.Info("cur_tile"+HgTile(cur_tile)+" "+HgTile(prev));
@@ -1697,7 +1706,7 @@ class WaterPathFinder {
 					}
 				}
 			} else {
-				if(!HogeAI.Get().roiBase && AITile.GetMaxHeight(next_tile)==1 && WaterPathFinder.LowerToZero(next_tile)) {
+				if(!HogeAI.Get().roiBase && AITile.GetMaxHeight(next_tile)<=HogeAI.Get().infra_water_dig_height && WaterPathFinder.LowerToZero(next_tile)) {
 					tiles.push([next_tile,dir,{mode = 256,level = curLevel}]);
 				}
 			}

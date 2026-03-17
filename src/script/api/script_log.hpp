@@ -43,6 +43,24 @@ public:
 	 */
 	static void Error(const std::string &message);
 
+	/**
+	 * Clear all route display entries in the AI Assistant Routes tab.
+	 */
+	static void ClearRouteInfo();
+
+	/**
+	 * Add a route display entry to the AI Assistant Routes tab.
+	 * @param line1 First line (e.g. route source, destination, and cargo).
+	 * @param line2 Second line (e.g. vehicle type, count, profit, status).
+	 */
+	static void RouteInfo(const std::string &line1, const std::string &line2);
+
+	/**
+	 * Set the assist mode estimate preview text.
+	 * @param text The estimate text to display in the assist status area.
+	 */
+	static void AssistEstimate(const std::string &text);
+
 private:
 	/**
 	 * Internal command to log the message in a common way.

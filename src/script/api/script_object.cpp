@@ -268,6 +268,16 @@ ScriptObject::DisableDoCommandScope::DisableDoCommandScope()
 	return GetStorage().log_data;
 }
 
+/* static */ ScriptLogTypes::RouteDisplayData &ScriptObject::GetRouteDisplayData()
+{
+	return GetStorage().route_display_data;
+}
+
+/* static */ std::string &ScriptObject::GetAssistEstimateText()
+{
+	return GetStorage().assist_estimate_text;
+}
+
 /* static */ void ScriptObject::SetCallbackVariable(int index, int value)
 {
 	if (static_cast<size_t>(index) >= GetStorage().callback_value.size()) GetStorage().callback_value.resize(index + 1);

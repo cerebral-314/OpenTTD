@@ -41,6 +41,23 @@ namespace ScriptLogTypes {
 	 * @api -all
 	 */
 	using LogData = std::deque<LogLine>; ///< The log type
+
+	/**
+	 * A single route display entry with two lines for the Routes tab.
+	 *  This has no use for you, as script writer.
+	 * @api -all
+	 */
+	struct RouteDisplayLine {
+		std::string line1; ///< First line: "Source → Dest [Cargo]"
+		std::string line2; ///< Second line: "  Type | N vehicles | profit/yr | Status"
+	};
+
+	/**
+	 * Storage for route display data shown in the AI Assistant Routes tab.
+	 *  This has no use for you, as script writer.
+	 * @api -all
+	 */
+	using RouteDisplayData = std::vector<RouteDisplayLine>;
 };
 
 #endif /* SCRIPT_LOG_TYPES_HPP */

@@ -17,6 +17,7 @@
 #include "../script/script_storage.hpp"
 #include "../script/script_gui.h"
 #include "../script/api/script_log.hpp"
+#include "../script/script_cmd.h"
 
 #include "table/strings.h"
 
@@ -38,8 +39,32 @@ void AIAssistantInstance::Initialize(AIInfo *info)
 int AIAssistantInstance::GetSetting(const std::string &name)
 {
 	Company *c = Company::GetIfValid(_current_company);
-	if (c != nullptr && c->ai_assistant_config != nullptr) {
-		return c->ai_assistant_config->GetSetting(name);
+	if (c != nullptr) {
+		/* Assist mode virtual settings - not stored in config but on the Company struct. */
+		if (name == "assist_mode") return c->ai_assistant_mode;
+		if (name == "assist_request_pending") {
+			if (c->ai_assistant_request.pending) {
+				c->ai_assistant_request.pending = false; // read-once: auto-clear after AI reads it
+				return 1;
+			}
+			return 0;
+		}
+		if (name == "assist_source_industry") return c->ai_assistant_request.source_industry;
+		if (name == "assist_dest_industry") return c->ai_assistant_request.dest_industry;
+		if (name == "assist_cargo") return c->ai_assistant_request.cargo;
+		if (name == "assist_vehicle_type") return c->ai_assistant_request.vehicle_type;
+		if (name == "assist_hub_industry") return c->ai_assistant_hub_industry;
+		if (name == "assist_hub_pending") {
+			if (c->ai_assistant_hub_pending) {
+				c->ai_assistant_hub_pending = false; // read-once: auto-clear after AI reads it
+				return 1;
+			}
+			return 0;
+		}
+
+		if (c->ai_assistant_config != nullptr) {
+			return c->ai_assistant_config->GetSetting(name);
+		}
 	}
 	return AIInstance::GetSetting(name);
 }
@@ -85,5 +110,5 @@ static void CcAIAssistant(Commands cmd, const CommandCost &result, const Command
 
 CommandCallbackData *AIAssistantInstance::GetDoCommandCallback()
 {
-	return &CcAIAssistant;
+	return &CcAI;
 }

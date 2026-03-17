@@ -4973,6 +4973,53 @@ STR_AI_ASSISTANT_STATUS_RUNNING                                 :{LTBLUE}Status:
 STR_AI_ASSISTANT_STATUS_PAUSED                                  :{LTBLUE}Status: {YELLOW}Paused {ORANGE}{RAW_STRING} v{NUM}
 STR_AI_ASSISTANT_TOOLBAR                                        :{BLACK}AI Assistant
 STR_AI_ASSISTANT_TOOLBAR_TOOLTIP                                :{BLACK}Open the AI Assistant window to attach an AI to your company
+STR_AI_ASSISTANT_TAB_GENERAL                                    :{BLACK}General
+STR_AI_ASSISTANT_TAB_GENERAL_TOOLTIP                            :{BLACK}AI selection and control
+STR_AI_ASSISTANT_TAB_VEHICLES                                   :{BLACK}Vehicles
+STR_AI_ASSISTANT_TAB_VEHICLES_TOOLTIP                           :{BLACK}Vehicle types and route settings
+STR_AI_ASSISTANT_TAB_BEHAVIOR                                   :{BLACK}Behavior
+STR_AI_ASSISTANT_TAB_BEHAVIOR_TOOLTIP                           :{BLACK}AI behavior preferences
+STR_AI_ASSISTANT_TAB_INFRA                                      :{BLACK}Infrastructure
+STR_AI_ASSISTANT_TAB_INFRA_TOOLTIP                              :{BLACK}Station and pathfinding settings
+STR_AI_ASSISTANT_TAB_LOG                                        :{BLACK}Log
+STR_AI_ASSISTANT_TAB_LOG_TOOLTIP                                :{BLACK}AI debug log output
+STR_AI_ASSISTANT_NO_SETTINGS                                    :{LTBLUE}No settings available. Start an AI first.
+
+# AI Assistant - Assist mode
+STR_AI_ASSISTANT_MODE_AUTO                                      :{BLACK}Automatic
+STR_AI_ASSISTANT_MODE_ASSIST                                    :{BLACK}Assist
+STR_AI_ASSISTANT_MODE_DROPDOWN                                  :Mode: {RAW_STRING}
+STR_AI_ASSISTANT_MODE_TOOLTIP                                   :{BLACK}Automatic: AI decides what to build. Assist: You pick source and destination industries
+STR_AI_ASSISTANT_SELECT_SOURCE                                  :{BLACK}Select Source
+STR_AI_ASSISTANT_SELECT_SOURCE_TOOLTIP                          :{BLACK}Drag a rectangle on the map to choose a source industry area
+STR_AI_ASSISTANT_SELECT_DEST                                    :{BLACK}Select Destination
+STR_AI_ASSISTANT_SELECT_DEST_TOOLTIP                            :{BLACK}Drag a rectangle on the map to choose a destination industry area
+STR_AI_ASSISTANT_SOURCE_NONE                                    :{LTBLUE}Source: {ORANGE}(none selected)
+STR_AI_ASSISTANT_SOURCE_SET                                     :{LTBLUE}Source: {GREEN}{RAW_STRING}
+STR_AI_ASSISTANT_DEST_NONE                                      :{LTBLUE}Dest: {ORANGE}(none selected)
+STR_AI_ASSISTANT_DEST_SET                                       :{LTBLUE}Dest: {GREEN}{RAW_STRING}
+STR_AI_ASSISTANT_CARGO_NONE                                     :Cargo: (select industries first)
+STR_AI_ASSISTANT_CARGO_SELECT                                   :Cargo: {RAW_STRING}
+STR_AI_ASSISTANT_CARGO_TOOLTIP                                  :{BLACK}Select which cargo to transport between source and destination
+STR_AI_ASSISTANT_VEHICLE_AUTO                                   :Vehicle: Auto (best)
+STR_AI_ASSISTANT_VEHICLE_SELECT                                 :Vehicle: {RAW_STRING}
+STR_AI_ASSISTANT_VEHICLE_TOOLTIP                                :{BLACK}Select which vehicle type to use for this route
+STR_AI_ASSISTANT_BUILD_ROUTE                                    :{BLACK}Build Route
+STR_AI_ASSISTANT_BUILD_ROUTE_TOOLTIP                            :{BLACK}Submit this route request to the AI assistant
+STR_AI_ASSISTANT_NO_INDUSTRIES                                  :{WHITE}No industries found in the selected area
+STR_AI_ASSISTANT_ASSIST_IDLE                                    :{LTBLUE}Assist: {GREEN}Ready for route request
+STR_AI_ASSISTANT_ASSIST_BUILDING                                :{LTBLUE}Assist: {YELLOW}Route request submitted
+STR_AI_ASSISTANT_DESIGNATE_HUB                                  :{BLACK}Designate Iron Works Hub
+STR_AI_ASSISTANT_DESIGNATE_HUB_TOOLTIP                          :{BLACK}Select an Iron Works (or similar multi-input industry) on the map. The AI will automatically build routes to supply all its inputs
+STR_AI_ASSISTANT_HUB_NONE                                       :{BLACK}Hub: None
+STR_AI_ASSISTANT_HUB_SET                                        :{BLACK}Hub: {RAW_STRING}
+STR_AI_ASSISTANT_HUB_NOT_PROCESSING                             :{WHITE}Selected industry is not a processing industry
+STR_AI_ASSISTANT_HUB_TOO_FEW_INPUTS                             :{WHITE}Selected industry accepts fewer than 3 cargo types
+
+# AI Assistant - Routes tab
+STR_AI_ASSISTANT_TAB_ROUTES                                     :{BLACK}Routes
+STR_AI_ASSISTANT_TAB_ROUTES_TOOLTIP                             :{BLACK}View active routes managed by the AI
+STR_AI_ASSISTANT_NO_ROUTES                                      :{LTBLUE}No routes available. Start the AI first.
 
 
 # Textfile window

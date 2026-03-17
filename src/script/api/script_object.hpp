@@ -360,6 +360,16 @@ protected:
 	 */
 	static ScriptLogTypes::LogData &GetLogData();
 
+	/**
+	 * Get the reference to the route display data storage.
+	 */
+	static ScriptLogTypes::RouteDisplayData &GetRouteDisplayData();
+
+	/**
+	 * Get the reference to the assist estimate text storage.
+	 */
+	static std::string &GetAssistEstimateText();
+
 private:
 	/* Helper functions for DoCommand. */
 	static std::tuple<bool, bool, bool, bool> DoCommandPrep();

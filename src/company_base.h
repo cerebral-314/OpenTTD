@@ -140,6 +140,19 @@ struct Company : CompanyProperties, CompanyPool::PoolItem<&_company_pool> {
 	std::unique_ptr<class AIConfig> ai_assistant_config{}; ///< Config of the AI assistant script.
 	bool ai_assistant_active = false; ///< Whether the AI assistant is currently active.
 	uint16_t ai_assistant_allowed_categories = 0x3F; ///< Bitmask of allowed command categories for the AI assistant (default: all enabled, see AIAssistantCategory).
+	uint8_t ai_assistant_mode = 0; ///< 0 = Automatic, 1 = Assist.
+
+	/** Assist mode route request from the player to the AI assistant. */
+	struct AssistRequest {
+		uint16_t source_industry = UINT16_MAX; ///< Source industry index (UINT16_MAX = none).
+		uint16_t dest_industry = UINT16_MAX;   ///< Destination industry index (UINT16_MAX = none).
+		uint8_t cargo = UINT8_MAX;             ///< Cargo type (UINT8_MAX = none).
+		uint8_t vehicle_type = UINT8_MAX;      ///< Vehicle type (UINT8_MAX = auto).
+		bool pending = false;                  ///< Whether this request is waiting to be processed.
+	};
+	AssistRequest ai_assistant_request{}; ///< Current assist mode request.
+	uint16_t ai_assistant_hub_industry = UINT16_MAX; ///< Designated Iron Works hub industry (UINT16_MAX = none).
+	bool ai_assistant_hub_pending = false; ///< Whether a new hub designation is waiting to be processed.
 
 	std::array<GroupStatistics, VEH_COMPANY_END> group_all{}; ///< NOSAVE: Statistics for the ALL_GROUP group.
 	std::array<GroupStatistics, VEH_COMPANY_END> group_default{};  ///< NOSAVE: Statistics for the DEFAULT_GROUP group.

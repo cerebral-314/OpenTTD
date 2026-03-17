@@ -31,6 +31,22 @@
 	ScriptLog::Log(ScriptLogTypes::LOG_ERROR, message);
 }
 
+/* static */ void ScriptLog::ClearRouteInfo()
+{
+	ScriptObject::GetRouteDisplayData().clear();
+}
+
+/* static */ void ScriptLog::RouteInfo(const std::string &line1, const std::string &line2)
+{
+	ScriptLogTypes::RouteDisplayData &data = ScriptObject::GetRouteDisplayData();
+	data.push_back({line1, line2});
+}
+
+/* static */ void ScriptLog::AssistEstimate(const std::string &text)
+{
+	ScriptObject::GetAssistEstimateText() = text;
+}
+
 /* static */ void ScriptLog::Log(ScriptLogTypes::ScriptLogType level, const std::string &message)
 {
 	ScriptLogTypes::LogData &logdata = ScriptObject::GetLogData();
