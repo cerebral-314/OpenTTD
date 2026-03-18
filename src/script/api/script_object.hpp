@@ -14,6 +14,8 @@
 #include "../../rail_type.h"
 #include "../../string_func.h"
 #include "../../command_func.h"
+#include "../../network/network.h"
+#include "../../network/network_func.h"
 #include "../../core/random_func.hpp"
 
 #include "script_types.hpp"
@@ -403,7 +405,9 @@ namespace ScriptObjectInternal {
 	static inline void SetClientIdHelper(T &data)
 	{
 		if constexpr (std::is_same_v<ClientID, T>) {
-			if (data == INVALID_CLIENT_ID) data = (ClientID)UINT32_MAX;
+			if (data == INVALID_CLIENT_ID) {
+				data = (_networking && !_network_server) ? _network_own_client_id : CLIENT_ID_SERVER;
+			}
 		}
 	}
 

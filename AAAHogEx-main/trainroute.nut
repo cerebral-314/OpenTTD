@@ -2604,7 +2604,14 @@ class TrainRoute extends Route {
 
 	function OnVehicleLost(vehicle) {
 		HgLog.Warning("RailRoute OnVehicleLost  "+this);
-		// SendVehicleToDepot(vehicle); 全部いなくなる事がある
+		// VehicleDoctor handles surgical fixes first (called from main.nut).
+		// As a fallback, try to send to depot if safe to do so.
+		local vehicleList = GetVehicleList();
+		if(vehicleList.Count() > 1) {
+			// Only send to depot if there are other vehicles on the route
+			local execMode = AIExecMode();
+			AIVehicle.SendVehicleToDepot(vehicle);
+		}
 	}
 }
 

@@ -133,9 +133,9 @@
 			cur_company.Change(c->index);
 			c->ai_assistant_instance->GameLoop();
 			/* Fast-forward through ops-limit and Sleep suspends, but
-			 * NOT network waits — those must wait for the server. */
-			for (int i = 0; i < 100 && !c->ai_assistant_instance->IsDead(); i++) {
-				if (c->ai_assistant_instance->IsSuspendedForNetwork()) c->ai_assistant_instance->Continue();
+			 * NOT network waits — those must wait for the echoed callback. */
+			for (int i = 0; i < 10 && !c->ai_assistant_instance->IsDead(); i++) {
+				if (c->ai_assistant_instance->IsSuspendedForNetwork()) break;
 				c->ai_assistant_instance->GameLoop();
 			}
 			/* Occasionally collect garbage. */

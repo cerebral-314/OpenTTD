@@ -13,6 +13,7 @@ require("road.nut");
 require("water.nut");
 require("air.nut");
 require("strategy.nut");
+require("vehicle_doctor.nut");
 
 
 class HogeAI extends AIController {
@@ -4374,7 +4375,19 @@ class HogeAI extends AIController {
 		local route = Route.GetRouteByVehicle(vehicle);
 		HgLog.Warning("ET_VEHICLE_LOST:"+VehicleUtils.GetTypeName(vehicleType)+" "+ vehicle+" "+AIVehicle.GetName(vehicle)+" "+route);
 		if(route != null) {
+			// Tier 1: Surgical diagnosis and fix
+			if(VehicleDoctor.DiagnoseAndFix(vehicle, route)) {
+				return;
+			}
+			// Tier 2: Route-specific handler (full path rebuild)
 			route.OnVehicleLost(vehicle);
+
+			// Track failures for nuclear fallback
+			VehicleDoctor.RecordFailure(route);
+			if(VehicleDoctor.ShouldNukeRoute(route)) {
+				// Tier 3: Delete route and all its vehicles (blacklisted via RemoveFinished)
+				VehicleDoctor.NukeRoute(route);
+			}
 		} else {
 			local execMode = AIExecMode();
 			if((AIOrder.OF_STOP_IN_DEPOT & AIOrder.GetOrderFlags(vehicle, AIOrder.ORDER_CURRENT)) == 0) {
